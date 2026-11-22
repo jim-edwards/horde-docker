@@ -1,7 +1,7 @@
 # Horde 6 is installed with Composer (horde/bundle) and requires PHP >= 8.1
 # Pinned to the patch release, which Dependabot bumps when PHP publishes a new one (see .github/dependabot.yml).
-# 8.3.36 fixes CVE-2026-109618 and CVE-2026-109619.
-FROM php:8.3.36-apache
+# 8.3.37 fixes nine CVEs, among them the remote code execution bugs CVE-2026-115560, CVE-2026-126714 and CVE-2026-129496.
+FROM php:8.3.37-apache
 
 ENV HORDE_DIR=/var/www/horde
 ENV PATH=$HORDE_DIR/vendor/bin:$PATH

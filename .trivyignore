@@ -5,3 +5,7 @@
 #
 # Kernel headers only, a container has no kernel
 # CVE-2026-12345 exp:2027-03-31
+
+# libxml2 DoS (UAF in DTD parsing). Debian marks trixie <no-dsa>; fixed only in
+# libxml2 2.11+ (forky's libxml2-16). Revisit when php images move to forky.
+CVE-2026-6653 exp:2027-05-31
