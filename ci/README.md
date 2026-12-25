@@ -13,10 +13,10 @@ vulnerabilities, publish it, and keep it current:
 | `dependabot.yml` | every day | opens a pull request for a new PHP patch release (`FROM php:8.3.x-apache`), and weekly ones for Trivy, MariaDB and the GitHub Actions. `build.yml` merges the PHP patch releases itself once the image builds and passes the smoke test, then publishes |
 
 The smoke test (`smoke-test.sh`) starts the image against an empty MariaDB, the way a new user would, and checks the
-extensions, the Horde packages, the Dockerfile's IMP patch, the database migration and that Horde serves a page. It
-is what lets a dependency update publish without anyone looking at it, so extend it when you add something to the
-image. A build that fails it is never published, and the previous image stays as it was. If a rebuild turns out bad,
-the dated tag of the day before is the way back.
+extensions, the Horde packages, the IMP and Horde_Serialize fixes the image depends on, the database migration and
+that Horde serves a page. It is what lets a dependency update publish without anyone looking at it, so extend it when
+you add something to the image. A build that fails it is never published, and the previous image stays as it was.
+If a rebuild turns out bad, the dated tag of the day before is the way back.
 
 `ci/verify-image.sh` does the smoke test and the scans, and is what the workflows run. You can run it yourself:
 ```
@@ -35,7 +35,7 @@ What gets scanned
 * **PHP itself.** It is compiled from source in the base image, so neither of those sees it. It is checked against
   the [php-src security advisories](https://github.com/php/php-src/security/advisories), which name the fixed release
   for each branch, and against its end-of-life date (a warning 180 days ahead).
-* **The PHP extensions the Dockerfile builds from GitHub tags** (Imagick, memcached), which Dependabot cannot see: a
+* **The PHP extensions the Dockerfile builds from GitHub tags** (Imagick, memcached, lzf), which Dependabot cannot see: a
   newer release shows up as an alert to change the version in the Dockerfile. It is a manual change on purpose,
   because these are compiled extensions.
 
@@ -86,7 +86,6 @@ Things to know
 * The first run lists six CRITICAL findings that have no fix yet (OpenEXR, the MariaDB client libraries, libxml2, the
   kernel headers). They are accurate, and whether they matter to a container that has no MariaDB server or kernel is
   your decision: accept them in `.trivyignore`, or leave them as the baseline.
-* `lzf` is built from a pinned commit, because the release it corresponds to has no tag, so nothing watches it.
 * Debian packages are only as current as Debian's security tracker. A CVE Debian has not triaged is not reported by
   Trivy, however severe.
 * Horde itself rarely has entries in the Packagist advisory database, so `composer audit` finding nothing says little

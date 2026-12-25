@@ -1,7 +1,8 @@
 # Horde 6 is installed with Composer (horde/bundle) and requires PHP >= 8.1
 # Pinned to the patch release, which Dependabot bumps when PHP publishes a new one (see .github/dependabot.yml).
-# 8.3.37 fixes nine CVEs, among them the remote code execution bugs CVE-2026-115560, CVE-2026-126714 and CVE-2026-129496.
-FROM php:8.3.37-apache
+# 8.3.38 fixes eight CVEs, among them shell escaping command injection (CVE-2026-128988), MySQL escaping SQL injection
+# (CVE-2026-151070) and memory corruption in the Apache module (CVE-2026-150630, CVE-2026-151113).
+FROM php:8.3.38-apache
 
 ENV HORDE_DIR=/var/www/horde
 ENV PATH=$HORDE_DIR/vendor/bin:$PATH
@@ -17,9 +18,8 @@ ENV DB_DRIVER=mysqli
 ADD --chmod=0755 https://github.com/mlocati/docker-php-extension-installer/releases/latest/download/install-php-extensions /usr/local/bin/
 COPY --from=docker.io/library/composer:2 /usr/bin/composer /usr/bin/composer
 
-# imagick, memcached and lzf are built from their GitHub sources instead of
-# PECL, whose downloads were failing (same versions: imagick 3.8.1,
-# memcached 3.4.0, lzf 1.7.0 = commit dd5a534a97ee)
+# imagick, memcached and lzf are built from their GitHub release tags instead of
+# PECL, whose downloads were failing
 
 # apt-get upgrade applies the Debian security fixes released since the base image was built
 RUN apt-get update \
@@ -27,7 +27,7 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends git unzip mariadb-client gnupg aspell aspell-en \
  && for i in 1 2 3 4 5; do \
 	install-php-extensions mysqli pdo_mysql intl gd Imagick/imagick@3.8.1 zip ldap gettext bcmath opcache \
-		php-memcached-dev/php-memcached@v3.4.0 php/pecl-file_formats-lzf@dd5a534a97ee && break; \
+		php-memcached-dev/php-memcached@v3.4.0 php/pecl-file_formats-lzf@1.7.1 && break; \
 	[ "$i" = 5 ] && exit 1; echo "install-php-extensions failed, retrying in 60s"; sleep 60; \
     done \
  && apt-get clean && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
@@ -42,23 +42,6 @@ RUN composer create-project --no-interaction --no-dev horde/bundle . "^1.1" \
  && composer clear-cache \
  && mkdir -p /usr/local/share/horde \
  && cp -a var/config /usr/local/share/horde/config-dist
-
-# IMP 7 shows HTML mail in a sandboxed iframe without allow-popups, so links in
-# messages (which IMP opens in a new window) cannot be clicked
-# (https://github.com/horde/imp/issues/23). Scripts and forms stay blocked.
-RUN f=vendor/horde/imp/lib/Mime/Viewer/Html.php \
- && if grep -q '<iframe sandbox="allow-same-origin"' $f; then \
-	sed -i 's/<iframe sandbox="allow-same-origin"/<iframe sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"/' $f; \
-    else echo "IMP iframe sandbox changed upstream, link patch not applied"; fi
-
-# Horde_Serialize retries a failed JSON encode after a forced UTF-8 -> UTF-8
-# conversion to drop invalid bytes, but Horde_String 3 returns early when both
-# charsets match, so a message with bad bytes in its body or subject makes
-# reply/forward die with "Serialization failed." Substitute U+FFFD instead.
-RUN f=vendor/horde/serialize/lib/Horde/Serialize.php \
- && if grep -q "json_encode(Horde_String::convertCharset(\$data, \$params, 'UTF-8', true));" $f; then \
-	sed -i "s/json_encode(Horde_String::convertCharset(\$data, \$params, 'UTF-8', true));/json_encode(Horde_String::convertCharset(\$data, \$params, 'UTF-8', true), JSON_INVALID_UTF8_SUBSTITUTE);/" $f; \
-    else echo "Horde_Serialize JSON fallback changed upstream, UTF-8 patch not applied"; fi
 
 COPY php-horde.ini $PHP_INI_DIR/conf.d/horde.ini
 COPY mysql-client.cnf /etc/mysql/mariadb.conf.d/99-horde-client.cnf

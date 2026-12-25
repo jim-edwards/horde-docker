@@ -27,11 +27,16 @@ check "Apache mod_rewrite is enabled" sh -c 'apache2ctl -M 2>/dev/null | grep -q
 check "entrypoint scripts have valid syntax" bash -n /usr/local/bin/horde-init.sh /usr/local/bin/horde-alarms-loop.sh /docker-entrypoint.sh
 check "Horde installer config is in place" test -f /usr/local/share/horde/config-dist/horde/conf.php.dist
 
-# The Dockerfile patches IMP with sed and only prints a message if upstream changed the line it matches
+# Both were patched in by the Dockerfile until upstream fixed them (IMP 7.2.2, Horde_Serialize 3.0.1)
 if grep -q 'allow-popups' "$HORDE_DIR/vendor/horde/imp/lib/Mime/Viewer/Html.php"; then
-    ok "IMP links in HTML mail are clickable (iframe sandbox patch applied)"
+    ok "IMP links in HTML mail are clickable (iframe sandbox allows popups)"
 else
-    fail "IMP iframe sandbox patch did not apply: upstream changed the line the Dockerfile sed matches, see https://github.com/horde/imp/issues/23"
+    fail "IMP shows HTML mail in an iframe without allow-popups again, so links can't be clicked, see https://github.com/horde/imp/issues/23"
+fi
+if grep -q 'JSON_INVALID_UTF8_SUBSTITUTE' "$HORDE_DIR/vendor/horde/serialize/lib/Horde/Serialize.php"; then
+    ok "Horde_Serialize replaces invalid UTF-8 (reply/forward of such mail works)"
+else
+    fail "Horde_Serialize fails on invalid UTF-8 again, so reply/forward dies with \"Serialization failed.\", see https://github.com/horde/base/issues/173"
 fi
 
 echo "== First start against an empty database"
