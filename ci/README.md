@@ -13,8 +13,8 @@ vulnerabilities, publish it, and keep it current:
 | `dependabot.yml` | every day | opens a pull request for a new PHP patch release (`FROM php:8.3.x-apache`), and weekly ones for Trivy, MariaDB and the GitHub Actions. `build.yml` merges the PHP patch releases itself once the image builds and passes the smoke test, then publishes |
 
 The smoke test (`smoke-test.sh`) starts the image against an empty MariaDB, the way a new user would, and checks the
-extensions, the Horde packages, the IMP and Horde_Serialize fixes the image depends on, the database migration and
-that Horde serves a page. It is what lets a dependency update publish without anyone looking at it, so extend it when
+extensions, the Horde packages, the IMP and Horde_Serialize fixes the image depends on, that every Horde class the
+code uses can be loaded (`missing-classes.php`), the database migration and that Horde serves a page. It is what lets a dependency update publish without anyone looking at it, so extend it when
 you add something to the image. A build that fails it is never published, and the previous image stays as it was.
 If a rebuild turns out bad, the dated tag of the day before is the way back.
 

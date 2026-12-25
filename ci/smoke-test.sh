@@ -39,6 +39,13 @@ else
     fail "Horde_Serialize fails on invalid UTF-8 again, so reply/forward dies with \"Serialization failed.\", see https://github.com/horde/base/issues/173"
 fi
 
+if out=$(php "$(dirname "$0")/missing-classes.php" 2>&1); then
+    ok "every Horde class the code uses can be loaded"
+else
+    fail "Horde code uses classes that no installed package provides (a release that needs an unreleased dependency):"
+    echo "$out" | sed 's/^/       /'
+fi
+
 echo "== First start against an empty database"
 mysql_args=(-h "${DB_HOST:?}" -P "${DB_PORT:-3306}" -u "${DB_USER:?}" --password="${DB_PASS:-}" --protocol=tcp)
 # the entrypoint does not wait for the database, so a server that is still starting makes it skip the schema setup
