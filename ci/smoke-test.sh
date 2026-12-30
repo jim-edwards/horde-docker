@@ -39,6 +39,16 @@ else
     fail "Horde_Serialize fails on invalid UTF-8 again, so reply/forward dies with \"Serialization failed.\", see https://github.com/horde/base/issues/173"
 fi
 
+# Patched in by the Dockerfile (patches/domhtml-meta-charset.php) until horde/util handles it
+if php -r 'require $argv[1] . "/vendor/autoload.php";
+        $d = new Horde\Util\Domhtml("<html><head><meta charset=\"text/html; charset=iso-8859-1\"></head><body><p>caf\xc3\xa9</p></body></html>", "UTF-8");
+        $out = html_entity_decode($d->returnHtml(["charset" => "UTF-8", "metacharset" => true]), ENT_QUOTES | ENT_HTML5, "UTF-8");
+        exit(strpos($out, "caf\xc3\xa9") !== false ? 0 : 1);' "$HORDE_DIR" >/dev/null 2>&1; then
+    ok "IMP shows HTML mail with a bogus <meta charset=\"text/html; ...\"> (Domhtml patch)"
+else
+    fail "Horde\\Util\\Domhtml fails on <meta charset=\"text/html; charset=...\"> again, so IMP can't show such mail (\"Unable to convert character set\")"
+fi
+
 if out=$(php "$(dirname "$0")/missing-classes.php" 2>&1); then
     ok "every Horde class the code uses can be loaded"
 else

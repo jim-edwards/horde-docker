@@ -46,6 +46,12 @@ RUN composer create-project --no-interaction --no-dev horde/bundle . "^1.1" \
  && mkdir -p /usr/local/share/horde \
  && cp -a var/config /usr/local/share/horde/config-dist
 
+# horde/util's Domhtml takes a bogus <meta charset="text/html; charset=..."> (sent
+# by some mailers) as the document encoding, so IMP can't show that mail: "Unable
+# to convert character set from "utf-8" to "text/html; charset=iso-8859-1"".
+COPY patches/ /usr/local/share/horde/patches/
+RUN php /usr/local/share/horde/patches/domhtml-meta-charset.php vendor/horde/util/src/Domhtml.php
+
 COPY php-horde.ini $PHP_INI_DIR/conf.d/horde.ini
 COPY mysql-client.cnf /etc/mysql/mariadb.conf.d/99-horde-client.cnf
 COPY horde-init.sh horde-alarms-loop.sh /usr/local/bin/
