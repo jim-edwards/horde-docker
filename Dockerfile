@@ -35,12 +35,12 @@ RUN apt-get update \
 # Groupware apps (horde, kronolith, turba, nag, mnemo) plus webmail, filters, password changing and ActiveSync
 WORKDIR $HORDE_DIR
 # The bundle also allows dev branches of the base packages; pin them to stable releases
-# horde/core 3.5.0 needs Horde\Util\Collation, which no horde/util release has yet, so
-# every page after login dies (https://github.com/horde/Core/issues/275). Stay on the
-# 3.4 bugfix line until a horde/util release ships it.
+# horde/core 3.5 needs Horde\Util\Collation but only asks for horde/util ^3; without
+# it every page after login dies (https://github.com/horde/Core/issues/275). horde/util
+# 3.0.3 is the first release that has it.
 RUN composer create-project --no-interaction --no-dev horde/bundle . "^1.1" \
  && composer require --no-interaction --update-no-dev \
-	"horde/horde:^6" "horde/routes:^3" "horde/hordectl:^1" "horde/horde-installer-plugin:^3.4" "horde/core:~3.4.3" \
+	"horde/horde:^6" "horde/routes:^3" "horde/hordectl:^1" "horde/horde-installer-plugin:^3.4" "horde/core:^3.5" "horde/util:^3.0.3" \
 	horde/imp horde/ingo horde/kronolith horde/turba horde/nag horde/mnemo "horde/passwd:^6@RC" horde/activesync \
  && composer clear-cache \
  && mkdir -p /usr/local/share/horde \
